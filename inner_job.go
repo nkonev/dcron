@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"runtime/debug"
-	"sync/atomic"
 	"time"
 
 	"github.com/robfig/cron/v3"
@@ -100,7 +99,9 @@ func (j *innerJob) Run() {
 		PlanAt:     planAt,
 		TriedTimes: 0,
 	}
-	atomic.AddInt64(&j.statistics.TotalTask, 1)
+	if j.statistics != nil {
+		j.statistics.IncrementTotalTask()
+	}
 
 	parentCtx := c.context
 	if parentCtx == nil {
@@ -135,7 +136,10 @@ func (j *innerJob) Run() {
 	if j.ctxBefore != nil {
 		if j.ctxBefore(ctx, task) {
 			task.Skipped = true
-			atomic.AddInt64(&j.statistics.SkippedTask, 1)
+
+			if j.statistics != nil {
+				j.statistics.IncrementSkippedTask()
+			}
 		}
 	}
 
@@ -163,7 +167,10 @@ func (j *innerJob) Run() {
 		}
 		var needExec = shouldExec()
 		if task.LockError != nil {
-			atomic.AddInt64(&j.statistics.FailedLock, 1)
+			if j.statistics != nil {
+				j.statistics.IncrementFailedLock()
+			}
+
 			if j.logger != nil {
 				j.logger.Errorf("an error occurred during acquiring %v lock: %v", task.Key, task.LockError)
 			}
@@ -175,7 +182,10 @@ func (j *innerJob) Run() {
 				unlockErr := j.cron.lock.Unlock(ctx, j.settings, task.Key, c.hostname, lockValue)
 
 				if unlockErr != nil {
-					atomic.AddInt64(&j.statistics.FailedUnlock, 1)
+					if j.statistics != nil {
+						j.statistics.IncrementFailedUnlock()
+					}
+
 					if j.logger != nil {
 						j.logger.Errorf("an error occurred during releasing %v lock: %v", task.Key, unlockErr)
 					}
@@ -201,13 +211,22 @@ func (j *innerJob) Run() {
 				}
 
 				task.Return = safeRun(ctx, j.run)
-				atomic.AddInt64(&j.statistics.TotalRun, 1)
+
+				if j.statistics != nil {
+					j.statistics.IncrementTotalRun()
+				}
+
 				if i > 0 {
-					atomic.AddInt64(&j.statistics.RetriedRun, 1)
+					if j.statistics != nil {
+						j.statistics.IncrementRetriedRun()
+					}
 				}
 				task.TriedTimes++
 				if task.Return == nil {
-					atomic.AddInt64(&j.statistics.PassedRun, 1)
+					if j.statistics != nil {
+						j.statistics.IncrementPassedRun()
+					}
+
 					if j.logger != nil {
 						j.logger.Infof("task %v was finished successfully", task.Key)
 					}
@@ -217,7 +236,10 @@ func (j *innerJob) Run() {
 
 					break // prevents incrementing FailedRun
 				} else {
-					atomic.AddInt64(&j.statistics.FailedRun, 1)
+					if j.statistics != nil {
+						j.statistics.IncrementFailedRun()
+					}
+
 					if j.logger != nil {
 						j.logger.Errorf("an error occurred during task %v execution: %v", task.Key, task.Return)
 					}
@@ -255,7 +277,9 @@ func (j *innerJob) Run() {
 			task.EndAt = &endAt
 		} else {
 			task.Missed = true
-			atomic.AddInt64(&j.statistics.MissedTask, 1)
+			if j.statistics != nil {
+				j.statistics.IncrementMissedTask()
+			}
 
 			reason := "lock is already taken"
 			if task.LockError != nil {
@@ -284,9 +308,13 @@ func (j *innerJob) Run() {
 
 	if !task.Skipped && !task.Missed {
 		if task.Return == nil {
-			atomic.AddInt64(&j.statistics.PassedTask, 1)
+			if j.statistics != nil {
+				j.statistics.IncrementPassedTask()
+			}
 		} else {
-			atomic.AddInt64(&j.statistics.FailedTask, 1)
+			if j.statistics != nil {
+				j.statistics.IncrementFailedTask()
+			}
 		}
 	}
 }

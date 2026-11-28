@@ -15,8 +15,6 @@ import (
 type CronMeta interface {
 	// Hostname returns current hostname.
 	Hostname() string
-	// Statistics returns statistics info of the cron's all jobs.
-	Statistics() Statistics
 	// Jobs returns the cron's all jobs as JobMeta.
 	Jobs() []JobMeta
 }
@@ -101,13 +99,13 @@ func (c *Cron) addJob(job Job) error {
 		option(j)
 	}
 
+	if j.retryTimes < 1 {
+		j.retryTimes = 1
+	}
+
 	err := j.Validate()
 	if err != nil {
 		return fmt.Errorf("invalid job: %w", err)
-	}
-
-	if j.retryTimes < 1 {
-		j.retryTimes = 1
 	}
 
 	entryID, err := c.cron.AddJob(j.Spec(), j)
@@ -153,15 +151,6 @@ func (c *Cron) Run() {
 // Hostname implements CronMeta.Hostname
 func (c *Cron) Hostname() string {
 	return c.hostname
-}
-
-// Statistics implements CronMeta.Statistics
-func (c *Cron) Statistics() Statistics {
-	ret := Statistics{}
-	for _, j := range c.jobs {
-		ret = ret.Add(j.statistics)
-	}
-	return ret
 }
 
 // Jobs implements CronMeta.Jobs

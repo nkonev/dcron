@@ -108,11 +108,12 @@ func Test_innerJob_Run(t *testing.T) {
 		retryTimes    int
 		retryInterval RetryInterval
 		overlapping   OverlappingBehaviour
+		statistics    Statistics
 	}
 	tests := []struct {
 		name       string
 		fields     fields
-		statistics Statistics
+		statistics InMemoryStatistics
 	}{
 		{
 			name: "regular",
@@ -133,8 +134,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
+				statistics:  &InMemoryStatistics{},
 			},
-			statistics: Statistics{
+			statistics: InMemoryStatistics{
 				TotalTask:   1,
 				PassedTask:  1,
 				FailedTask:  0,
@@ -165,8 +167,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
+				statistics:  &InMemoryStatistics{},
 			},
-			statistics: Statistics{
+			statistics: InMemoryStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  0,
@@ -200,8 +203,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  10,
 				overlapping: OverlappingBehaviourCancelOld,
+				statistics:  &InMemoryStatistics{},
 			},
-			statistics: Statistics{
+			statistics: InMemoryStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  1,
@@ -238,8 +242,9 @@ func Test_innerJob_Run(t *testing.T) {
 					return time.Duration(triedTimes) * time.Second
 				},
 				overlapping: OverlappingBehaviourCancelOld,
+				statistics:  &InMemoryStatistics{},
 			},
-			statistics: Statistics{
+			statistics: InMemoryStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  1,
@@ -275,8 +280,9 @@ func Test_innerJob_Run(t *testing.T) {
 				retryTimes:    5,
 				retryInterval: nil,
 				overlapping:   OverlappingBehaviourCancelOld,
+				statistics:    &InMemoryStatistics{},
 			},
-			statistics: Statistics{
+			statistics: InMemoryStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  1,
@@ -307,8 +313,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
+				statistics:  &InMemoryStatistics{},
 			},
-			statistics: Statistics{
+			statistics: InMemoryStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  0,
@@ -339,8 +346,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
+				statistics:  &InMemoryStatistics{},
 			},
-			statistics: Statistics{
+			statistics: InMemoryStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  0,
@@ -369,8 +377,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
+				statistics:  &InMemoryStatistics{},
 			},
-			statistics: Statistics{
+			statistics: InMemoryStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  1,
@@ -401,8 +410,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
+				statistics:  &InMemoryStatistics{},
 			},
-			statistics: Statistics{
+			statistics: InMemoryStatistics{
 				TotalTask:   1,
 				SkippedTask: 1,
 			},
@@ -426,8 +436,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
+				statistics:  &InMemoryStatistics{},
 			},
-			statistics: Statistics{
+			statistics: InMemoryStatistics{
 				TotalTask:  1,
 				PassedTask: 1,
 				TotalRun:   1,
@@ -451,8 +462,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
+				statistics:  &InMemoryStatistics{},
 			},
-			statistics: Statistics{
+			statistics: InMemoryStatistics{
 				TotalTask:  1,
 				PassedTask: 1,
 				TotalRun:   1,
@@ -479,8 +491,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
+				statistics:  &InMemoryStatistics{},
 			},
-			statistics: Statistics{
+			statistics: InMemoryStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  1,
@@ -508,10 +521,17 @@ func Test_innerJob_Run(t *testing.T) {
 				retryTimes:    tt.fields.retryTimes,
 				retryInterval: tt.fields.retryInterval,
 				overlapping:   tt.fields.overlapping,
+				statistics:    tt.fields.statistics,
 			}
 			j.Run()
-			if got := j.Statistics(); got != tt.statistics {
-				t.Errorf("Statistics() = %v, want %v", got, tt.statistics)
+
+			gotStatistics := j.Statistics()
+			ims, ok := gotStatistics.(*InMemoryStatistics)
+			if !ok {
+				t.Fatalf("statistics shold be castable to *InMemoryStatistics")
+			}
+			if *ims != tt.statistics {
+				t.Errorf("Statistics() = %v, want %v", *ims, tt.statistics)
 			}
 		})
 	}

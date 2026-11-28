@@ -5,6 +5,20 @@ import (
 	"testing"
 )
 
+// Add return a new Statistics with two added.
+func (s InMemoryStatistics) Add(delta InMemoryStatistics) InMemoryStatistics {
+	s.TotalTask += delta.TotalTask
+	s.PassedTask += delta.PassedTask
+	s.FailedTask += delta.FailedTask
+	s.SkippedTask += delta.SkippedTask
+	s.MissedTask += delta.MissedTask
+	s.TotalRun += delta.TotalRun
+	s.PassedRun += delta.PassedRun
+	s.FailedRun += delta.FailedRun
+	s.RetriedRun += delta.RetriedRun
+	return s
+}
+
 func TestStatistics_Add(t *testing.T) {
 	type fields struct {
 		TotalTask   int64
@@ -18,13 +32,13 @@ func TestStatistics_Add(t *testing.T) {
 		RetriedRun  int64
 	}
 	type args struct {
-		delta Statistics
+		delta InMemoryStatistics
 	}
 	tests := []struct {
 		name   string
 		fields fields
 		args   args
-		want   Statistics
+		want   InMemoryStatistics
 	}{
 		{
 			name: "regular",
@@ -40,7 +54,7 @@ func TestStatistics_Add(t *testing.T) {
 				RetriedRun:  9,
 			},
 			args: args{
-				delta: Statistics{
+				delta: InMemoryStatistics{
 					TotalTask:   1,
 					PassedTask:  2,
 					FailedTask:  3,
@@ -52,7 +66,7 @@ func TestStatistics_Add(t *testing.T) {
 					RetriedRun:  9,
 				},
 			},
-			want: Statistics{
+			want: InMemoryStatistics{
 				TotalTask:   2,
 				PassedTask:  4,
 				FailedTask:  6,
@@ -67,7 +81,7 @@ func TestStatistics_Add(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := Statistics{
+			s := InMemoryStatistics{
 				TotalTask:   tt.fields.TotalTask,
 				PassedTask:  tt.fields.PassedTask,
 				FailedTask:  tt.fields.FailedTask,

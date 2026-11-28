@@ -1,7 +1,23 @@
 package dcron
 
+import "sync/atomic"
+
+type Statistics interface {
+	IncrementTotalTask()
+	IncrementPassedTask()
+	IncrementFailedTask()
+	IncrementSkippedTask()
+	IncrementMissedTask()
+	IncrementFailedLock()
+	IncrementFailedUnlock()
+	IncrementTotalRun()
+	IncrementPassedRun()
+	IncrementFailedRun()
+	IncrementRetriedRun()
+}
+
 // Statistics records statistics info for a cron or a job.
-type Statistics struct {
+type InMemoryStatistics struct {
 	// Tasks are regular task instance at the certain time
 	TotalTask    int64 // Total count of tasks processed
 	PassedTask   int64 // Number of tasks successfully executed
@@ -18,16 +34,36 @@ type Statistics struct {
 	RetriedRun int64 // Number of runs that encountered errors and were subsequently retried
 }
 
-// Add return a new Statistics with two added.
-func (s Statistics) Add(delta Statistics) Statistics {
-	s.TotalTask += delta.TotalTask
-	s.PassedTask += delta.PassedTask
-	s.FailedTask += delta.FailedTask
-	s.SkippedTask += delta.SkippedTask
-	s.MissedTask += delta.MissedTask
-	s.TotalRun += delta.TotalRun
-	s.PassedRun += delta.PassedRun
-	s.FailedRun += delta.FailedRun
-	s.RetriedRun += delta.RetriedRun
-	return s
+func (r *InMemoryStatistics) IncrementTotalTask() {
+	atomic.AddInt64(&r.TotalTask, 1)
+}
+func (r *InMemoryStatistics) IncrementPassedTask() {
+	atomic.AddInt64(&r.PassedTask, 1)
+}
+func (r *InMemoryStatistics) IncrementFailedTask() {
+	atomic.AddInt64(&r.FailedTask, 1)
+}
+func (r *InMemoryStatistics) IncrementSkippedTask() {
+	atomic.AddInt64(&r.SkippedTask, 1)
+}
+func (r *InMemoryStatistics) IncrementMissedTask() {
+	atomic.AddInt64(&r.MissedTask, 1)
+}
+func (r *InMemoryStatistics) IncrementFailedLock() {
+	atomic.AddInt64(&r.FailedLock, 1)
+}
+func (r *InMemoryStatistics) IncrementFailedUnlock() {
+	atomic.AddInt64(&r.FailedUnlock, 1)
+}
+func (r *InMemoryStatistics) IncrementTotalRun() {
+	atomic.AddInt64(&r.TotalRun, 1)
+}
+func (r *InMemoryStatistics) IncrementPassedRun() {
+	atomic.AddInt64(&r.PassedRun, 1)
+}
+func (r *InMemoryStatistics) IncrementFailedRun() {
+	atomic.AddInt64(&r.FailedRun, 1)
+}
+func (r *InMemoryStatistics) IncrementRetriedRun() {
+	atomic.AddInt64(&r.RetriedRun, 1)
 }
