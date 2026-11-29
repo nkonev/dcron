@@ -26,6 +26,7 @@ func WithPrometheusStatistics(options ...PrometheusOption) dcron.CronOption {
 
 type prometheusStatisticsConfig struct {
 	registerer prom.Registerer
+	prefix     string
 }
 
 type PrometheusOption func(rl *prometheusStatisticsConfig)
@@ -34,6 +35,13 @@ type PrometheusOption func(rl *prometheusStatisticsConfig)
 func WithRegisterer(reg prom.Registerer) PrometheusOption {
 	return func(rl *prometheusStatisticsConfig) {
 		rl.registerer = reg
+	}
+}
+
+// WithPrefix sets the prefix. In case muntiple cron instances it makes possible to register theis metrics.
+func WithPrefix(p string) PrometheusOption {
+	return func(rl *prometheusStatisticsConfig) {
+		rl.prefix = p
 	}
 }
 
@@ -50,51 +58,55 @@ func NewPrometheusStatistics(options ...PrometheusOption) *PrometheusStatistics 
 		cfg.registerer = prom.DefaultRegisterer
 	}
 
+	if cfg.prefix == "" {
+		cfg.prefix = "dcron_"
+	}
+
 	labelNames := []string{PrometheusLabelTaskName}
 
 	st := &PrometheusStatistics{
 		totalTask: promauto.With(cfg.registerer).NewCounterVec(prom.CounterOpts{
-			Name: "dcron_total_task",
+			Name: cfg.prefix + "total_task",
 			Help: "Total count of tasks processed",
 		}, labelNames),
 		passedTask: promauto.With(cfg.registerer).NewCounterVec(prom.CounterOpts{
-			Name: "dcron_passed_task",
+			Name: cfg.prefix + "passed_task",
 			Help: "Number of tasks successfully executed",
 		}, labelNames),
 		failedTask: promauto.With(cfg.registerer).NewCounterVec(prom.CounterOpts{
-			Name: "dcron_failed_task",
+			Name: cfg.prefix + "failed_task",
 			Help: "Number of tasks that failed during execution due to errors",
 		}, labelNames),
 		skippedTask: promauto.With(cfg.registerer).NewCounterVec(prom.CounterOpts{
-			Name: "dcron_skipped_task",
+			Name: cfg.prefix + "skipped_task",
 			Help: "Number of tasks skipped due to BeforeFunc returning true",
 		}, labelNames),
 		missedTask: promauto.With(cfg.registerer).NewCounterVec(prom.CounterOpts{
-			Name: "dcron_missed_task",
+			Name: cfg.prefix + "missed_task",
 			Help: "Number of tasks executed by other instances",
 		}, labelNames),
 		failedLock: promauto.With(cfg.registerer).NewCounterVec(prom.CounterOpts{
-			Name: "dcron_failed_lock",
+			Name: cfg.prefix + "failed_lock",
 			Help: "Total of locks that failed due to errors",
 		}, labelNames),
 		failedUnlock: promauto.With(cfg.registerer).NewCounterVec(prom.CounterOpts{
-			Name: "dcron_failed_unlock",
+			Name: cfg.prefix + "failed_unlock",
 			Help: "Total of unlocks that failed due to errors",
 		}, labelNames),
 		totalRun: promauto.With(cfg.registerer).NewCounterVec(prom.CounterOpts{
-			Name: "dcron_total_run",
+			Name: cfg.prefix + "total_run",
 			Help: "Total count of execution runs",
 		}, labelNames),
 		passedRun: promauto.With(cfg.registerer).NewCounterVec(prom.CounterOpts{
-			Name: "dcron_passed_run",
+			Name: cfg.prefix + "passed_run",
 			Help: "Number of successfully executed runs",
 		}, labelNames),
 		failedRun: promauto.With(cfg.registerer).NewCounterVec(prom.CounterOpts{
-			Name: "dcron_failed_run",
+			Name: cfg.prefix + "failed_run",
 			Help: "Number of runs that have failed due to errors",
 		}, labelNames),
 		retriedRun: promauto.With(cfg.registerer).NewCounterVec(prom.CounterOpts{
-			Name: "dcron_retried_run",
+			Name: cfg.prefix + "retried_run",
 			Help: "Number of runs that encountered errors and were subsequently retried",
 		}, labelNames),
 	}
