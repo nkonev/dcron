@@ -182,23 +182,6 @@ func (la *StructuredZapLoggerAdapter) InfoContext(ctx context.Context, msg strin
 }
 ```
 
-# Overlapping behaviour
-In case the old task is still running this lib is doing nothing by default in case the time for the new task. So the new task is going to start, but in conjnction with lock the new task will be skipped.
-If you need to cancel the old task in this case, use `WithOverlappingBehaviour(OverlappingBehaviourCancelOld)`
-
-```go
-	job1 := dcron.NewJob("Job1", "*/15 * * * * *", func(ctx context.Context) error {
-		if task, ok := dcron.TaskFromContext(ctx); ok {
-			lgr.InfoContext(ctx, "run:", "dcron_task_spec", task.Job.Spec(), dcron.SlogKeyTaskName, task.Key)
-		}
-		// do something
-		return nil
-	}, redisLock.WithLockTTL(time.Minute), dcron.WithOverlappingBehaviour(dcron.OverlappingBehaviourCancelOld))
-	if err := cron.AddJobs(job1); err != nil {
-		panic(err)
-	}
-```
-
 # Plugins
 ## Redis lock
 
@@ -335,4 +318,21 @@ Finally, start the cron:
 	time.Sleep(time.Minute)
 	<-cron.Stop().Done()
 
+```
+
+# Overlapping behaviour
+In case the old task is still running this lib is doing nothing by default in case the time for the new task. So the new task is going to start, but in conjnction with lock the new task will be skipped.
+If you need to cancel the old task in this case, use `WithOverlappingBehaviour(OverlappingBehaviourCancelOld)`
+
+```go
+	job1 := dcron.NewJob("Job1", "*/15 * * * * *", func(ctx context.Context) error {
+		if task, ok := dcron.TaskFromContext(ctx); ok {
+			lgr.InfoContext(ctx, "run:", "dcron_task_spec", task.Job.Spec(), dcron.SlogKeyTaskName, task.Key)
+		}
+		// do something
+		return nil
+	}, redisLock.WithLockTTL(time.Minute), dcron.WithOverlappingBehaviour(dcron.OverlappingBehaviourCancelOld))
+	if err := cron.AddJobs(job1); err != nil {
+		panic(err)
+	}
 ```
