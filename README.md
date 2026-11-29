@@ -289,7 +289,7 @@ Finally, start the cron:
 	<-cron.Stop().Done()
 ```
 
-## OTeL Tracing
+## OTeL tracing
 
 ```go
 	import (
@@ -302,6 +302,30 @@ Finally, start the cron:
 		// do something
 		return nil
 	}, otelTrace.WithTracing(otel.Tracer("scheduler/a-local-job"), "aLocalJobSpan"))
+	if err := cron.AddJobs(job2); err != nil {
+		log.Fatal(err)
+	}
+
+	cron.Start()
+	log.Info("cron started")
+	time.Sleep(time.Minute)
+	<-cron.Stop().Done()
+
+```
+
+## Prometheus statistics
+
+```go
+	import (
+		promstats "github.com/nkonev/dcron/plugin/statistics/prometheus"
+		"go.opentelemetry.io/otel"
+	)
+
+	cron := dcron.NewCron(promstats.WithPrometheusStatistics())
+	job2 := dcron.NewJob("A local job", "*/15 * * * * *", func(ctx context.Context) error {
+		// do something
+		return nil
+	})
 	if err := cron.AddJobs(job2); err != nil {
 		log.Fatal(err)
 	}
