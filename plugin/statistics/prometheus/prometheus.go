@@ -37,7 +37,7 @@ func WithRegisterer(reg prom.Registerer) PrometheusOption {
 	}
 }
 
-const PrometheusLabelTaskName = "dcron_task_name"
+const PrometheusLabelTaskName = "task_name"
 
 func NewPrometheusStatistics(options ...PrometheusOption) *PrometheusStatistics {
 	var cfg = new(prometheusStatisticsConfig)
