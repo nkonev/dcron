@@ -321,7 +321,7 @@ Finally, start the cron:
 ```
 
 # Overlapping behaviour
-In case the old task is still running this lib is doing nothing by default in case the time for the new task. So the new task is going to start, but in conjnction with lock the new task will be skipped.
+In case the old task is still running this lib is going to start the new task, but in conjnction with a lock the new task will be skipped.
 If you need to cancel the old task in this case, use `WithOverlappingBehaviour(OverlappingBehaviourCancelOld)`
 
 ```go
