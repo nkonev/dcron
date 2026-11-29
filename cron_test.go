@@ -44,7 +44,7 @@ func Test_Cron(t *testing.T) {
 		return false
 	}), WithAfterContextFunc(func(ctx context.Context, task Task) {
 		t.Logf("after: %+v", task)
-	}), WithOverlappingBehaviour(OverlappingBehaviourCancelOld), WithInMemoryStatistics())
+	}), WithOverlappingBehaviour(OverlappingBehaviourCancelOld))
 	if err := c.AddJobs(job); err != nil {
 		t.Fatal(err)
 	}
@@ -56,17 +56,6 @@ func Test_Cron(t *testing.T) {
 	jobs := c.Jobs()
 	if len(jobs) != 1 {
 		t.Fatalf("should be 1 job")
-	}
-
-	gotJob := jobs[0]
-	gotStatistics := gotJob.Statistics()
-	_, ok := gotStatistics.(*InMemoryStatistics)
-	if !ok {
-		t.Fatalf("statistics shold be castable to *InMemoryStatistics")
-	}
-
-	for _, j := range c.Jobs() {
-		t.Logf("job %v statistics: %+v", j.Key(), j.Statistics())
 	}
 }
 
@@ -119,10 +108,6 @@ func Test_Cron_Overlapping_Keep(t *testing.T) {
 	c.Run()
 	time.Sleep(11 * time.Second)
 	<-c.Stop().Done()
-
-	for _, j := range c.Jobs() {
-		t.Logf("job %v statistics: %+v", j.Key(), j.Statistics())
-	}
 }
 
 func TestCron_AddJobs(t *testing.T) {

@@ -40,6 +40,7 @@ type Cron struct {
 	contextCancel context.CancelFunc
 	logger        Logger
 	slogLogger    SlogLogger
+	statistics    Statistics
 }
 
 // NewCron returns a cron with specified options.

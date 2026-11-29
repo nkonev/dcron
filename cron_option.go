@@ -51,3 +51,10 @@ func WithSLog(logger SlogLogger) CronOption {
 		c.slogLogger = logger
 	}
 }
+
+// WithStatistics specifies statistics implementation.
+func WithStatistics(s Statistics) CronOption {
+	return func(job *Cron) {
+		job.statistics = s
+	}
+}

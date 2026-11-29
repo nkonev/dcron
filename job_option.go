@@ -105,17 +105,3 @@ func WithOverlappingBehaviour(beh OverlappingBehaviour) JobOption {
 		job.overlapping = beh
 	}
 }
-
-// WithStatistics specifies statistics implementation.
-func WithStatistics(s Statistics) JobOption {
-	return func(job *innerJob) {
-		job.statistics = s
-	}
-}
-
-// WithInMemoryStatistics specifies InMemoryStatistics statistics implementation.
-func WithInMemoryStatistics() JobOption {
-	return func(job *innerJob) {
-		job.statistics = &InMemoryStatistics{}
-	}
-}

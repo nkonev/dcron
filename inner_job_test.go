@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,6 +14,57 @@ import (
 
 	"go.uber.org/mock/gomock"
 )
+
+type TestStatistics struct {
+	// Tasks are regular task instance at the certain time
+	TotalTask    int64 // Total count of tasks processed
+	PassedTask   int64 // Number of tasks successfully executed
+	FailedTask   int64 // Number of tasks that failed during execution due to errors
+	SkippedTask  int64 // Number of tasks skipped due to BeforeFunc returning true
+	MissedTask   int64 // Number of tasks executed by other instances
+	FailedLock   int64
+	FailedUnlock int64
+
+	// Runs are runs (which can be a retry) of the task
+	TotalRun   int64 // Total count of execution runs
+	PassedRun  int64 // Number of successfully executed runs
+	FailedRun  int64 // Number of runs that have failed due to errors
+	RetriedRun int64 // Number of runs that encountered errors and were subsequently retried
+}
+
+func (r *TestStatistics) IncrementTotalTask(taskName string) {
+	atomic.AddInt64(&r.TotalTask, 1)
+}
+func (r *TestStatistics) IncrementPassedTask(taskName string) {
+	atomic.AddInt64(&r.PassedTask, 1)
+}
+func (r *TestStatistics) IncrementFailedTask(taskName string) {
+	atomic.AddInt64(&r.FailedTask, 1)
+}
+func (r *TestStatistics) IncrementSkippedTask(taskName string) {
+	atomic.AddInt64(&r.SkippedTask, 1)
+}
+func (r *TestStatistics) IncrementMissedTask(taskName string) {
+	atomic.AddInt64(&r.MissedTask, 1)
+}
+func (r *TestStatistics) IncrementFailedLock(taskName string) {
+	atomic.AddInt64(&r.FailedLock, 1)
+}
+func (r *TestStatistics) IncrementFailedUnlock(taskName string) {
+	atomic.AddInt64(&r.FailedUnlock, 1)
+}
+func (r *TestStatistics) IncrementTotalRun(taskName string) {
+	atomic.AddInt64(&r.TotalRun, 1)
+}
+func (r *TestStatistics) IncrementPassedRun(taskName string) {
+	atomic.AddInt64(&r.PassedRun, 1)
+}
+func (r *TestStatistics) IncrementFailedRun(taskName string) {
+	atomic.AddInt64(&r.FailedRun, 1)
+}
+func (r *TestStatistics) IncrementRetriedRun(taskName string) {
+	atomic.AddInt64(&r.RetriedRun, 1)
+}
 
 func Test_innerJob_Key(t *testing.T) {
 	type fields struct {
@@ -113,12 +165,12 @@ func Test_innerJob_Run(t *testing.T) {
 	tests := []struct {
 		name       string
 		fields     fields
-		statistics InMemoryStatistics
+		statistics TestStatistics
 	}{
 		{
 			name: "regular",
 			fields: fields{
-				cron:        NewCron(WithLock(lock)),
+				cron:        NewCron(WithLock(lock), WithStatistics(&TestStatistics{})),
 				entryID:     1,
 				entryGetter: mockEntryGetter,
 				ctxBefore: func(ctx context.Context, task Task) (skip bool) {
@@ -134,9 +186,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
-				statistics:  &InMemoryStatistics{},
+				statistics:  &TestStatistics{},
 			},
-			statistics: InMemoryStatistics{
+			statistics: TestStatistics{
 				TotalTask:   1,
 				PassedTask:  1,
 				FailedTask:  0,
@@ -151,7 +203,7 @@ func Test_innerJob_Run(t *testing.T) {
 		{
 			name: "skip",
 			fields: fields{
-				cron:        NewCron(WithLock(lock)),
+				cron:        NewCron(WithLock(lock), WithStatistics(&TestStatistics{})),
 				entryID:     1,
 				entryGetter: mockEntryGetter,
 				ctxBefore: func(ctx context.Context, task Task) (skip bool) {
@@ -167,9 +219,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
-				statistics:  &InMemoryStatistics{},
+				statistics:  &TestStatistics{},
 			},
-			statistics: InMemoryStatistics{
+			statistics: TestStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  0,
@@ -184,7 +236,7 @@ func Test_innerJob_Run(t *testing.T) {
 		{
 			name: "retry",
 			fields: fields{
-				cron:        NewCron(WithLock(lock)),
+				cron:        NewCron(WithLock(lock), WithStatistics(&TestStatistics{})),
 				entryID:     5,
 				entryGetter: mockEntryGetter,
 				ctxBefore: func(ctx context.Context, task Task) (skip bool) {
@@ -203,9 +255,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  10,
 				overlapping: OverlappingBehaviourCancelOld,
-				statistics:  &InMemoryStatistics{},
+				statistics:  &TestStatistics{},
 			},
-			statistics: InMemoryStatistics{
+			statistics: TestStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  1,
@@ -220,7 +272,7 @@ func Test_innerJob_Run(t *testing.T) {
 		{
 			name: "retry with interval",
 			fields: fields{
-				cron:        NewCron(WithLock(lock)),
+				cron:        NewCron(WithLock(lock), WithStatistics(&TestStatistics{})),
 				entryID:     5,
 				entryGetter: mockEntryGetter,
 				ctxBefore: func(ctx context.Context, task Task) (skip bool) {
@@ -242,9 +294,9 @@ func Test_innerJob_Run(t *testing.T) {
 					return time.Duration(triedTimes) * time.Second
 				},
 				overlapping: OverlappingBehaviourCancelOld,
-				statistics:  &InMemoryStatistics{},
+				statistics:  &TestStatistics{},
 			},
-			statistics: InMemoryStatistics{
+			statistics: TestStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  1,
@@ -259,7 +311,7 @@ func Test_innerJob_Run(t *testing.T) {
 		{
 			name: "take too long",
 			fields: fields{
-				cron:        NewCron(WithLock(lock)),
+				cron:        NewCron(WithLock(lock), WithStatistics(&TestStatistics{})),
 				entryID:     1,
 				entryGetter: mockEntryGetter,
 				ctxBefore: func(ctx context.Context, task Task) (skip bool) {
@@ -280,9 +332,9 @@ func Test_innerJob_Run(t *testing.T) {
 				retryTimes:    5,
 				retryInterval: nil,
 				overlapping:   OverlappingBehaviourCancelOld,
-				statistics:    &InMemoryStatistics{},
+				statistics:    &TestStatistics{},
 			},
-			statistics: InMemoryStatistics{
+			statistics: TestStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  1,
@@ -297,7 +349,7 @@ func Test_innerJob_Run(t *testing.T) {
 		{
 			name: "miss",
 			fields: fields{
-				cron:        NewCron(WithLock(lock), WithHostname("always_miss")),
+				cron:        NewCron(WithLock(lock), WithHostname("always_miss"), WithStatistics(&TestStatistics{})),
 				entryID:     1,
 				entryGetter: mockEntryGetter,
 				ctxBefore: func(ctx context.Context, task Task) (skip bool) {
@@ -313,9 +365,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
-				statistics:  &InMemoryStatistics{},
+				statistics:  &TestStatistics{},
 			},
-			statistics: InMemoryStatistics{
+			statistics: TestStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  0,
@@ -330,7 +382,7 @@ func Test_innerJob_Run(t *testing.T) {
 		{
 			name: "lock_failed_miss",
 			fields: fields{
-				cron:        NewCron(WithLock(lock), WithHostname("always_error")),
+				cron:        NewCron(WithLock(lock), WithHostname("always_error"), WithStatistics(&TestStatistics{})),
 				entryID:     1,
 				entryGetter: mockEntryGetter,
 				ctxBefore: func(ctx context.Context, task Task) (skip bool) {
@@ -346,9 +398,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
-				statistics:  &InMemoryStatistics{},
+				statistics:  &TestStatistics{},
 			},
-			statistics: InMemoryStatistics{
+			statistics: TestStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  0,
@@ -364,7 +416,7 @@ func Test_innerJob_Run(t *testing.T) {
 		{
 			name: "panic by calling",
 			fields: fields{
-				cron:        NewCron(WithLock(lock)),
+				cron:        NewCron(WithLock(lock), WithStatistics(&TestStatistics{})),
 				entryID:     1,
 				entryGetter: mockEntryGetter,
 				run: func(ctx context.Context) error {
@@ -377,9 +429,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
-				statistics:  &InMemoryStatistics{},
+				statistics:  &TestStatistics{},
 			},
-			statistics: InMemoryStatistics{
+			statistics: TestStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  1,
@@ -394,7 +446,7 @@ func Test_innerJob_Run(t *testing.T) {
 		{
 			name: "ctx_before_skip",
 			fields: fields{
-				cron:        NewCron(WithLock(lock)),
+				cron:        NewCron(WithLock(lock), WithStatistics(&TestStatistics{})),
 				entryID:     1,
 				entryGetter: mockEntryGetter,
 				ctxBefore: func(ctx context.Context, task Task) (skip bool) {
@@ -410,9 +462,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
-				statistics:  &InMemoryStatistics{},
+				statistics:  &TestStatistics{},
 			},
-			statistics: InMemoryStatistics{
+			statistics: TestStatistics{
 				TotalTask:   1,
 				SkippedTask: 1,
 			},
@@ -420,7 +472,7 @@ func Test_innerJob_Run(t *testing.T) {
 		{
 			name: "ctx_before_no_skip",
 			fields: fields{
-				cron:        NewCron(WithLock(lock)),
+				cron:        NewCron(WithLock(lock), WithStatistics(&TestStatistics{})),
 				entryID:     1,
 				entryGetter: mockEntryGetter,
 				ctxBefore: func(ctx context.Context, task Task) (skip bool) {
@@ -436,9 +488,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
-				statistics:  &InMemoryStatistics{},
+				statistics:  &TestStatistics{},
 			},
-			statistics: InMemoryStatistics{
+			statistics: TestStatistics{
 				TotalTask:  1,
 				PassedTask: 1,
 				TotalRun:   1,
@@ -448,7 +500,7 @@ func Test_innerJob_Run(t *testing.T) {
 		{
 			name: "derive_context",
 			fields: fields{
-				cron:        NewCron(WithLock(lock)),
+				cron:        NewCron(WithLock(lock), WithStatistics(&TestStatistics{})),
 				entryID:     1,
 				entryGetter: mockEntryGetter,
 				deriveContext: func(ctx context.Context, task Task) context.Context {
@@ -462,9 +514,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
-				statistics:  &InMemoryStatistics{},
+				statistics:  &TestStatistics{},
 			},
-			statistics: InMemoryStatistics{
+			statistics: TestStatistics{
 				TotalTask:  1,
 				PassedTask: 1,
 				TotalRun:   1,
@@ -474,7 +526,7 @@ func Test_innerJob_Run(t *testing.T) {
 		{
 			name: "panic by runtime",
 			fields: fields{
-				cron:        NewCron(WithLock(lock)),
+				cron:        NewCron(WithLock(lock), WithStatistics(&TestStatistics{})),
 				entryID:     1,
 				entryGetter: mockEntryGetter,
 				run: func(ctx context.Context) error {
@@ -491,9 +543,9 @@ func Test_innerJob_Run(t *testing.T) {
 				},
 				retryTimes:  1,
 				overlapping: OverlappingBehaviourCancelOld,
-				statistics:  &InMemoryStatistics{},
+				statistics:  &TestStatistics{},
 			},
-			statistics: InMemoryStatistics{
+			statistics: TestStatistics{
 				TotalTask:   1,
 				PassedTask:  0,
 				FailedTask:  1,
@@ -521,12 +573,11 @@ func Test_innerJob_Run(t *testing.T) {
 				retryTimes:    tt.fields.retryTimes,
 				retryInterval: tt.fields.retryInterval,
 				overlapping:   tt.fields.overlapping,
-				statistics:    tt.fields.statistics,
 			}
 			j.Run()
 
-			gotStatistics := j.Statistics()
-			ims, ok := gotStatistics.(*InMemoryStatistics)
+			gotStatistics := j.cron.statistics
+			ims, ok := gotStatistics.(*TestStatistics)
 			if !ok {
 				t.Fatalf("statistics shold be castable to *InMemoryStatistics")
 			}

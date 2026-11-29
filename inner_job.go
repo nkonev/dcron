@@ -15,8 +15,6 @@ type JobMeta interface {
 	Key() string
 	// Spec returns the spec of the job.
 	Spec() string
-	// Statistics returns statistics info of the job.
-	Statistics() Statistics
 }
 
 type spanStarter func(ctx context.Context) (context.Context, any)
@@ -43,7 +41,6 @@ type innerJob struct {
 	retryTimes    int
 	retryInterval RetryInterval
 	noLock        bool
-	statistics    Statistics
 	spanStarter   spanStarter
 	spanFinisher  spanFinisher
 	logger        Logger
@@ -70,11 +67,6 @@ func (j *innerJob) Spec() string {
 	return j.spec
 }
 
-// Statistics implements JobMeta.Statistics.
-func (j *innerJob) Statistics() Statistics {
-	return j.statistics
-}
-
 func (j *innerJob) Validate() error {
 	if j.cron.lock != nil {
 		err := j.cron.lock.Validate(j.settings, j.key)
@@ -99,8 +91,8 @@ func (j *innerJob) Run() {
 		PlanAt:     planAt,
 		TriedTimes: 0,
 	}
-	if j.statistics != nil {
-		j.statistics.IncrementTotalTask()
+	if c.statistics != nil {
+		c.statistics.IncrementTotalTask(task.Key)
 	}
 
 	parentCtx := c.context
@@ -137,8 +129,8 @@ func (j *innerJob) Run() {
 		if j.ctxBefore(ctx, task) {
 			task.Skipped = true
 
-			if j.statistics != nil {
-				j.statistics.IncrementSkippedTask()
+			if c.statistics != nil {
+				c.statistics.IncrementSkippedTask(task.Key)
 			}
 		}
 	}
@@ -152,7 +144,7 @@ func (j *innerJob) Run() {
 	}
 
 	if !task.Skipped {
-		var lockValue any
+		var lockInstance any
 		var lockTaken bool
 
 		shouldUseLock := !j.noLock && j.cron.lock != nil
@@ -162,13 +154,13 @@ func (j *innerJob) Run() {
 				return true
 			}
 
-			lockTaken, lockValue, task.LockError = j.cron.lock.Lock(ctx, j.settings, task.Key, c.hostname)
+			lockTaken, lockInstance, task.LockError = j.cron.lock.Lock(ctx, j.settings, task.Key, c.hostname)
 			return lockTaken && task.LockError == nil
 		}
 		var needExec = shouldExec()
 		if task.LockError != nil {
-			if j.statistics != nil {
-				j.statistics.IncrementFailedLock()
+			if c.statistics != nil {
+				c.statistics.IncrementFailedLock(task.Key)
 			}
 
 			if j.logger != nil {
@@ -179,11 +171,11 @@ func (j *innerJob) Run() {
 			}
 		} else if lockTaken {
 			defer func() {
-				unlockErr := j.cron.lock.Unlock(ctx, j.settings, task.Key, c.hostname, lockValue)
+				unlockErr := j.cron.lock.Unlock(ctx, j.settings, task.Key, c.hostname, lockInstance)
 
 				if unlockErr != nil {
-					if j.statistics != nil {
-						j.statistics.IncrementFailedUnlock()
+					if c.statistics != nil {
+						c.statistics.IncrementFailedUnlock(task.Key)
 					}
 
 					if j.logger != nil {
@@ -212,19 +204,19 @@ func (j *innerJob) Run() {
 
 				task.Return = safeRun(ctx, j.run)
 
-				if j.statistics != nil {
-					j.statistics.IncrementTotalRun()
+				if c.statistics != nil {
+					c.statistics.IncrementTotalRun(task.Key)
 				}
 
 				if i > 0 {
-					if j.statistics != nil {
-						j.statistics.IncrementRetriedRun()
+					if c.statistics != nil {
+						c.statistics.IncrementRetriedRun(task.Key)
 					}
 				}
 				task.TriedTimes++
 				if task.Return == nil {
-					if j.statistics != nil {
-						j.statistics.IncrementPassedRun()
+					if c.statistics != nil {
+						c.statistics.IncrementPassedRun(task.Key)
 					}
 
 					if j.logger != nil {
@@ -236,8 +228,8 @@ func (j *innerJob) Run() {
 
 					break // prevents incrementing FailedRun
 				} else {
-					if j.statistics != nil {
-						j.statistics.IncrementFailedRun()
+					if c.statistics != nil {
+						c.statistics.IncrementFailedRun(task.Key)
 					}
 
 					if j.logger != nil {
@@ -277,8 +269,8 @@ func (j *innerJob) Run() {
 			task.EndAt = &endAt
 		} else {
 			task.Missed = true
-			if j.statistics != nil {
-				j.statistics.IncrementMissedTask()
+			if c.statistics != nil {
+				c.statistics.IncrementMissedTask(task.Key)
 			}
 
 			reason := "lock is already taken"
@@ -308,12 +300,12 @@ func (j *innerJob) Run() {
 
 	if !task.Skipped && !task.Missed {
 		if task.Return == nil {
-			if j.statistics != nil {
-				j.statistics.IncrementPassedTask()
+			if c.statistics != nil {
+				c.statistics.IncrementPassedTask(task.Key)
 			}
 		} else {
-			if j.statistics != nil {
-				j.statistics.IncrementFailedTask()
+			if c.statistics != nil {
+				c.statistics.IncrementFailedTask(task.Key)
 			}
 		}
 	}
