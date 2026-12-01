@@ -79,13 +79,6 @@ func (j *innerJob) Validate() error {
 		}
 	}
 
-	if j.cron.statistics != nil {
-		err := j.cron.statistics.Validate(j.key)
-		if err != nil {
-			return fmt.Errorf("error validating statistics: %w", err)
-		}
-	}
-
 	return nil
 }
 

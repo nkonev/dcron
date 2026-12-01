@@ -32,10 +32,6 @@ type TestStatistics struct {
 	RetriedRun int64 // Number of runs that encountered errors and were subsequently retried
 }
 
-func (r *TestStatistics) Validate(taskName string) error {
-	return nil
-}
-
 func (r *TestStatistics) IncrementTotalTask(taskName string) {
 	atomic.AddInt64(&r.TotalTask, 1)
 }
