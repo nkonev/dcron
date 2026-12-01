@@ -78,6 +78,14 @@ func (j *innerJob) Validate() error {
 			return fmt.Errorf("error validating lock settings: %w", err)
 		}
 	}
+
+	if j.cron.statistics != nil {
+		err := j.cron.statistics.Validate(j.key)
+		if err != nil {
+			return fmt.Errorf("error validating statistics: %w", err)
+		}
+	}
+
 	return nil
 }
 
