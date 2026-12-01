@@ -17,8 +17,13 @@ type JobMeta interface {
 	Spec() string
 }
 
-type spanStarter func(ctx context.Context) (context.Context, any)
-type spanFinisher func(ctx context.Context, span any)
+type Span interface {
+	SetTaskName(string)
+	AddError(error)
+	End()
+}
+
+type spanStarter func(ctx context.Context) (context.Context, Span)
 
 type OverlappingBehaviour int16
 
@@ -42,7 +47,6 @@ type innerJob struct {
 	retryInterval RetryInterval
 	noLock        bool
 	spanStarter   spanStarter
-	spanFinisher  spanFinisher
 	logger        Logger
 	slogLogger    SlogLogger
 	settings      any
@@ -135,12 +139,13 @@ func (j *innerJob) Run() {
 		}
 	}
 
-	var span any
+	var span Span
 	if j.spanStarter != nil {
 		ctx, span = j.spanStarter(ctx)
-	}
-	if j.spanFinisher != nil {
-		defer j.spanFinisher(ctx, span)
+
+		span.SetTaskName(task.Key)
+
+		defer span.End()
 	}
 
 	if !task.Skipped {
@@ -162,6 +167,9 @@ func (j *innerJob) Run() {
 			if c.statistics != nil {
 				c.statistics.IncrementFailedLock(task.Key)
 			}
+			if span != nil {
+				span.AddError(fmt.Errorf("an error occurred during acquiring %v lock: %w", task.Key, task.LockError))
+			}
 
 			if j.logger != nil {
 				j.logger.Errorf("an error occurred during acquiring %v lock: %v", task.Key, task.LockError)
@@ -176,6 +184,10 @@ func (j *innerJob) Run() {
 				if unlockErr != nil {
 					if c.statistics != nil {
 						c.statistics.IncrementFailedUnlock(task.Key)
+					}
+
+					if span != nil {
+						span.AddError(fmt.Errorf("an error occurred during releasing %v lock: %w", task.Key, unlockErr))
 					}
 
 					if j.logger != nil {
@@ -230,6 +242,10 @@ func (j *innerJob) Run() {
 				} else {
 					if c.statistics != nil {
 						c.statistics.IncrementFailedRun(task.Key)
+					}
+
+					if span != nil {
+						span.AddError(fmt.Errorf("an error occurred during task %v execution: %w", task.Key, task.Return))
 					}
 
 					if j.logger != nil {

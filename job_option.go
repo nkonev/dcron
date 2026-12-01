@@ -61,10 +61,9 @@ func WithNoLock() JobOption {
 }
 
 // WithTracing specifies context modifier. It can be adding a span.
-func WithTracing(ss spanStarter, sf spanFinisher) JobOption {
+func WithTracing(ss spanStarter) JobOption {
 	return func(job *innerJob) {
 		job.spanStarter = ss
-		job.spanFinisher = sf
 	}
 }
 

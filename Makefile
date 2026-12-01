@@ -11,7 +11,7 @@ test-race:
 
 .PHONY: format
 format:
-	@gofmtv -w -l .
+	@gofmt -w -l .
 
 .PHONY: vet
 vet:
