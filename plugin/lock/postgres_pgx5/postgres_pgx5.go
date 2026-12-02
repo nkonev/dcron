@@ -92,12 +92,13 @@ func (m *PostgresLock) Lock(ctx context.Context, jobSettings any, key, value str
 	defer func() {
 		if !delayClosingConnection {
 			cerr := conn.Close(ctx)
-
-			if m.logger != nil {
-				m.logger.Errorf("unable to close db in unsuccessful case for %s: %v", key, cerr)
-			}
-			if m.slogLogger != nil {
-				m.slogLogger.ErrorContext(ctx, "unable to close db in unsuccessful case", dcron.SlogKeyTaskName, key, dcron.SlogKeyError, cerr)
+			if cerr != nil {
+				if m.logger != nil {
+					m.logger.Errorf("unable to close db in unsuccessful case for %s: %v", key, cerr)
+				}
+				if m.slogLogger != nil {
+					m.slogLogger.ErrorContext(ctx, "unable to close db in unsuccessful case", dcron.SlogKeyTaskName, key, dcron.SlogKeyError, cerr)
+				}
 			}
 		}
 	}()
@@ -123,12 +124,13 @@ func (m *PostgresLock) Unlock(ctx context.Context, jobSettings any, key, value s
 	}
 	defer func() {
 		cerr := conn.Close(ctx)
-
-		if m.logger != nil {
-			m.logger.Errorf("unable to close db in successful case for %s: %v", key, cerr)
-		}
-		if m.slogLogger != nil {
-			m.slogLogger.ErrorContext(ctx, "unable to close db in successful case", dcron.SlogKeyTaskName, key, dcron.SlogKeyError, cerr)
+		if cerr != nil {
+			if m.logger != nil {
+				m.logger.Errorf("unable to close db in successful case for %s: %v", key, cerr)
+			}
+			if m.slogLogger != nil {
+				m.slogLogger.ErrorContext(ctx, "unable to close db in successful case", dcron.SlogKeyTaskName, key, dcron.SlogKeyError, cerr)
+			}
 		}
 	}()
 
