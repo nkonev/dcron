@@ -29,17 +29,17 @@ func WithPrometheusStatistics(options ...PrometheusOption) dcron.CronOption {
 }
 
 type PrometheusStatisticsNameConfig struct {
-	totalTaskName    string
-	passedTaskName   string
-	failedTaskName   string
-	skippedTaskName  string
-	missedTaskName   string
-	failedLockName   string
-	failedUnlockName string
-	totalRunName     string
-	passedRunName    string
-	failedRunName    string
-	retriedRunName   string
+	TotalTaskName    string
+	PassedTaskName   string
+	FailedTaskName   string
+	SkippedTaskName  string
+	MissedTaskName   string
+	FailedLockName   string
+	FailedUnlockName string
+	TotalRunName     string
+	PassedRunName    string
+	FailedRunName    string
+	RetriedRunName   string
 }
 
 type PrometheusOption func(rl *PrometheusStatistics)
@@ -61,48 +61,48 @@ func WithNameConfig(p PrometheusStatisticsNameConfig) PrometheusOption {
 const PrometheusLabelTaskName = "task_name"
 
 func (cfg *PrometheusStatistics) setDefaultNamesIfNeed() {
-	if cfg.totalTaskName == "" {
-		cfg.totalTaskName = "dcron_total_task"
+	if cfg.TotalTaskName == "" {
+		cfg.TotalTaskName = "dcron_total_task"
 	}
 
-	if cfg.passedTaskName == "" {
-		cfg.passedTaskName = "dcron_passed_task"
+	if cfg.PassedTaskName == "" {
+		cfg.PassedTaskName = "dcron_passed_task"
 	}
 
-	if cfg.failedTaskName == "" {
-		cfg.failedTaskName = "dcron_failed_task"
+	if cfg.FailedTaskName == "" {
+		cfg.FailedTaskName = "dcron_failed_task"
 	}
 
-	if cfg.skippedTaskName == "" {
-		cfg.skippedTaskName = "dcron_skipped_task"
+	if cfg.SkippedTaskName == "" {
+		cfg.SkippedTaskName = "dcron_skipped_task"
 	}
 
-	if cfg.missedTaskName == "" {
-		cfg.missedTaskName = "dcron_missed_task"
+	if cfg.MissedTaskName == "" {
+		cfg.MissedTaskName = "dcron_missed_task"
 	}
 
-	if cfg.failedLockName == "" {
-		cfg.failedLockName = "dcron_failed_lock"
+	if cfg.FailedLockName == "" {
+		cfg.FailedLockName = "dcron_failed_lock"
 	}
 
-	if cfg.failedUnlockName == "" {
-		cfg.failedUnlockName = "dcron_failed_unlock"
+	if cfg.FailedUnlockName == "" {
+		cfg.FailedUnlockName = "dcron_failed_unlock"
 	}
 
-	if cfg.totalRunName == "" {
-		cfg.totalRunName = "dcron_total_run"
+	if cfg.TotalRunName == "" {
+		cfg.TotalRunName = "dcron_total_run"
 	}
 
-	if cfg.passedRunName == "" {
-		cfg.passedRunName = "dcron_passed_run"
+	if cfg.PassedRunName == "" {
+		cfg.PassedRunName = "dcron_passed_run"
 	}
 
-	if cfg.failedRunName == "" {
-		cfg.failedRunName = "dcron_failed_run"
+	if cfg.FailedRunName == "" {
+		cfg.FailedRunName = "dcron_failed_run"
 	}
 
-	if cfg.retriedRunName == "" {
-		cfg.retriedRunName = "dcron_retried_run"
+	if cfg.RetriedRunName == "" {
+		cfg.RetriedRunName = "dcron_retried_run"
 	}
 }
 
@@ -122,47 +122,47 @@ func NewPrometheusStatistics(options ...PrometheusOption) *PrometheusStatistics 
 	labelNames := []string{PrometheusLabelTaskName}
 
 	st.totalTask = promauto.With(st.registerer).NewCounterVec(prom.CounterOpts{
-		Name: st.totalTaskName,
+		Name: st.TotalTaskName,
 		Help: "Total count of tasks processed",
 	}, labelNames)
 	st.passedTask = promauto.With(st.registerer).NewCounterVec(prom.CounterOpts{
-		Name: st.passedTaskName,
+		Name: st.PassedTaskName,
 		Help: "Number of tasks successfully executed",
 	}, labelNames)
 	st.failedTask = promauto.With(st.registerer).NewCounterVec(prom.CounterOpts{
-		Name: st.failedTaskName,
+		Name: st.FailedTaskName,
 		Help: "Number of tasks that failed during execution due to errors",
 	}, labelNames)
 	st.skippedTask = promauto.With(st.registerer).NewCounterVec(prom.CounterOpts{
-		Name: st.skippedTaskName,
+		Name: st.SkippedTaskName,
 		Help: "Number of tasks skipped due to BeforeFunc returning true",
 	}, labelNames)
 	st.missedTask = promauto.With(st.registerer).NewCounterVec(prom.CounterOpts{
-		Name: st.missedTaskName,
+		Name: st.MissedTaskName,
 		Help: "Number of tasks executed by other instances",
 	}, labelNames)
 	st.failedLock = promauto.With(st.registerer).NewCounterVec(prom.CounterOpts{
-		Name: st.failedLockName,
+		Name: st.FailedLockName,
 		Help: "Total of locks that failed due to errors",
 	}, labelNames)
 	st.failedUnlock = promauto.With(st.registerer).NewCounterVec(prom.CounterOpts{
-		Name: st.failedUnlockName,
+		Name: st.FailedUnlockName,
 		Help: "Total of unlocks that failed due to errors",
 	}, labelNames)
 	st.totalRun = promauto.With(st.registerer).NewCounterVec(prom.CounterOpts{
-		Name: st.totalRunName,
+		Name: st.TotalRunName,
 		Help: "Total count of execution runs",
 	}, labelNames)
 	st.passedRun = promauto.With(st.registerer).NewCounterVec(prom.CounterOpts{
-		Name: st.passedRunName,
+		Name: st.PassedRunName,
 		Help: "Number of successfully executed runs",
 	}, labelNames)
 	st.failedRun = promauto.With(st.registerer).NewCounterVec(prom.CounterOpts{
-		Name: st.failedRunName,
+		Name: st.FailedRunName,
 		Help: "Number of runs that have failed due to errors",
 	}, labelNames)
 	st.retriedRun = promauto.With(st.registerer).NewCounterVec(prom.CounterOpts{
-		Name: st.retriedRunName,
+		Name: st.RetriedRunName,
 		Help: "Number of runs that encountered errors and were subsequently retried",
 	}, labelNames)
 
