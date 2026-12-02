@@ -18,12 +18,11 @@ type JobMeta interface {
 }
 
 type Span interface {
-	SetTaskName(string)
 	AddError(error)
 	End()
 }
 
-type spanStarter func(ctx context.Context) (context.Context, Span)
+type spanStarter func(ctx context.Context, taskName string) (context.Context, Span)
 
 type OverlappingBehaviour int16
 
@@ -142,9 +141,7 @@ func (j *innerJob) Run() {
 
 	var span Span
 	if j.spanStarter != nil {
-		ctx, span = j.spanStarter(ctx)
-
-		span.SetTaskName(task.Key)
+		ctx, span = j.spanStarter(ctx, task.Key)
 
 		defer span.End()
 	}
