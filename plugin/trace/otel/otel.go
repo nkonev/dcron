@@ -25,17 +25,15 @@ type otelTracing struct {
 	opts     []trace.SpanStartOption
 }
 
-func (i *otelTracing) spanStarter(ctx context.Context) (context.Context, dcron.Span) {
+func (i *otelTracing) spanStarter(ctx context.Context, taskName string) (context.Context, dcron.Span) {
 	ctx, sp := i.tracer.Start(ctx, i.spanName, i.opts...)
+	sp.SetAttributes(attribute.String(OtelDcronTaskName, taskName))
+
 	return ctx, &otelSpan{sp: sp}
 }
 
 type otelSpan struct {
 	sp trace.Span
-}
-
-func (s *otelSpan) SetTaskName(n string) {
-	s.sp.SetAttributes(attribute.String(OtelDcronTaskName, n))
 }
 
 func (s *otelSpan) AddError(err error) {

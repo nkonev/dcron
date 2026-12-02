@@ -3,7 +3,7 @@ module github.com/nkonev/dcron/plugin/trace/otel
 go 1.23.0
 
 require (
-	github.com/nkonev/dcron v1.17.0
+	github.com/nkonev/dcron v1.18.0
 	go.opentelemetry.io/otel v1.30.0
 	go.opentelemetry.io/otel/trace v1.30.0
 )
