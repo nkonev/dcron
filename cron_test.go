@@ -100,7 +100,7 @@ func Test_Cron_Overlapping_Keep(t *testing.T) {
 		return false
 	}), WithAfterContextFunc(func(ctx context.Context, task Task) {
 		t.Logf("after: %+v", task)
-	}), WithOverlappingBehaviour(OverlappingBehaviourKeepOldRunningSkipNew))
+	}), WithOverlappingBehaviour(OverlappingBehaviourDoNothing))
 	if err := c.AddJobs(job); err != nil {
 		t.Fatal(err)
 	}

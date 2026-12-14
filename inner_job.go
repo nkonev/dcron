@@ -28,8 +28,12 @@ type OverlappingBehaviour int16
 
 const (
 	OverlappingBehaviourUnspecified OverlappingBehaviour = iota
+
+	// Cancels context of the old run
 	OverlappingBehaviourCancelOld
-	OverlappingBehaviourKeepOldRunningSkipNew
+
+	// Does nothing, when you use a lock the lock won't let the new run to run
+	OverlappingBehaviourDoNothing
 )
 
 type innerJob struct {
@@ -113,7 +117,7 @@ func (j *innerJob) Run() {
 		defer cancel()
 	case OverlappingBehaviourUnspecified:
 		fallthrough
-	case OverlappingBehaviourKeepOldRunningSkipNew:
+	case OverlappingBehaviourDoNothing:
 		ctx = context.WithValue(parentCtx, keyContextTask, task)
 	default:
 		if j.logger != nil {
