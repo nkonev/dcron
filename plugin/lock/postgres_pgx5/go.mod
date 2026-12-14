@@ -4,7 +4,7 @@ go 1.24.0
 
 require (
 	github.com/jackc/pgx/v5 v5.7.6
-	github.com/nkonev/dcron v1.19.0
+	github.com/nkonev/dcron v1.20.0
 )
 
 require (

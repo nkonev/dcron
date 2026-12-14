@@ -3,7 +3,7 @@ module github.com/nkonev/dcron/plugin/statistics/prometheus
 go 1.23.0
 
 require (
-	github.com/nkonev/dcron v1.19.0
+	github.com/nkonev/dcron v1.20.0
 	github.com/prometheus/client_golang v1.22.0
 )
 
